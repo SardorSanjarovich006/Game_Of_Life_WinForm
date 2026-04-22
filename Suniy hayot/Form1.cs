@@ -17,6 +17,9 @@ namespace Suniy_hayot
         bool[,] grid;
         bool[,] nextGrid;
         int cellSize = 20;
+
+        HashSet<string> seenStates = new HashSet<string>();
+        bool isAnimationStopped = false;
         public Form1()
         {
             InitializeComponent();
@@ -91,6 +94,9 @@ namespace Suniy_hayot
 
         void UpdateGrid()
         {
+            // Hozirgi holatni saqlab olamiz
+            string currentState = GetGridState(grid);
+
             for (int i = 0; i < rows; i++)
             {
                 for (int j = 0; j < cols; j++)
@@ -116,10 +122,46 @@ namespace Suniy_hayot
                 }
             }
 
+            string nextState = GetGridState(nextGrid);
+
+            // 1) Agar o'zgarmasa
+            if (currentState == nextState)
+            {
+                timer1.Stop();
+                MessageBox.Show("Animatsiya o‘zgarmay qoldi!");
+                return;
+            }
+
+            // 2) Agar oldingi holatlardan biriga qaytsa (sikl)
+            if (seenStates.Contains(nextState))
+            {
+                timer1.Stop();
+                MessageBox.Show("Animatsiya siklga tushib qoldi!");
+                return;
+            }
+
+            // Yangi holatni tarixga qo‘shamiz
+            seenStates.Add(nextState);
+
             // copy
             var temp = grid;
             grid = nextGrid;
             nextGrid = temp;
+        }
+
+        string GetGridState(bool[,] sourceGrid)
+        {
+            StringBuilder sb = new StringBuilder();
+
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    sb.Append(sourceGrid[i, j] ? '1' : '0');
+                }
+            }
+
+            return sb.ToString();
         }
 
         private void timer1_Tick(object sender, EventArgs e)
@@ -130,7 +172,13 @@ namespace Suniy_hayot
 
         private void button1_Click(object sender, EventArgs e)
         {
-            timer1.Start();
+            if (!timer1.Enabled)
+            {
+                seenStates.Clear();
+                seenStates.Add(GetGridState(grid));
+                isAnimationStopped = false;
+                timer1.Start();
+            }
         }
 
         private void button2_Click(object sender, EventArgs e)
@@ -147,9 +195,14 @@ namespace Suniy_hayot
                 for (int j = 0; j < cols; j++)
                 {
                     grid[i, j] = rnd.Next(2) == 1;
+                    nextGrid[i, j] = false;
                 }
             }
-            Invalidate();   
+
+            seenStates.Clear();
+            seenStates.Add(GetGridState(grid));
+
+            Invalidate();
         }
     }
 }
